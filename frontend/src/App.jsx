@@ -27,7 +27,13 @@ import {
   Layers,
   Compass,
   BookOpen,
-  Filter
+  Filter,
+  FileText,
+  Printer,
+  Sparkles,
+  Calendar,
+  CheckCircle,
+  AlertCircle
 } from 'lucide-react';
 
 // Friendly explanations for complex network features
@@ -277,7 +283,7 @@ const PARAMETER_DATA = [
 
 export default function App() {
   const [alerts, setAlerts] = useState([]);
-  const [activeTab, setActiveTab] = useState('feed'); // 'feed' | 'visualizer' | 'guide' | 'drift' | 'about'
+  const [activeTab, setActiveTab] = useState('feed'); // 'feed' | 'visualizer' | 'summary' | 'guide' | 'drift' | 'about'
   const [severityFilter, setSeverityFilter] = useState('ALL');
   const [paramCategory, setParamCategory] = useState('all');
   const [threshold, setThreshold] = useState(0.9953); // Calibrated threshold @ 0.1% FPR
@@ -289,6 +295,10 @@ export default function App() {
   const [uploadStatus, setUploadStatus] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [showQuickGuide, setShowQuickGuide] = useState(false);
+
+  // Summary state
+  const [summaryData, setSummaryData] = useState(null);
+  const [loadingSummary, setLoadingSummary] = useState(false);
 
   // Drift & retrain states
   const [promotionResult, setPromotionResult] = useState(null);
@@ -376,6 +386,23 @@ export default function App() {
     }
   };
 
+  // Fetch detailed executive summary
+  const handleGenerateSummary = async () => {
+    setLoadingSummary(true);
+    try {
+      const res = await fetch('/api/summary');
+      if (res.ok) {
+        const data = await res.json();
+        setSummaryData(data);
+        setActiveTab('summary');
+      }
+    } catch (err) {
+      console.error('Failed to fetch summary:', err);
+    } finally {
+      setLoadingSummary(false);
+    }
+  };
+
   // One-click demo attack traffic
   const handleSimulateAttacks = async () => {
     setActionLoading(true);
@@ -431,6 +458,7 @@ export default function App() {
       const res = await fetch('/api/alerts/clear', { method: 'POST' });
       if (res.ok) {
         setAlerts([]);
+        setSummaryData(null);
         setUploadStatus({
           type: 'success',
           msg: 'Alert feed reset. The dashboard is now clean and monitoring live.',
@@ -597,6 +625,29 @@ export default function App() {
             </span>
           </div>
 
+          {/* Prominent Generate Summary Button */}
+          <button
+            onClick={handleGenerateSummary}
+            disabled={loadingSummary}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '0.45rem',
+              backgroundColor: 'var(--primary)',
+              color: '#0f172a',
+              border: 'none',
+              padding: '0.5rem 1rem',
+              borderRadius: 8,
+              fontSize: '0.85rem',
+              fontWeight: 800,
+              cursor: loadingSummary ? 'not-allowed' : 'pointer',
+              boxShadow: '0 2px 8px rgba(56, 189, 248, 0.3)',
+            }}
+          >
+            <FileText size={16} />
+            <span>{loadingSummary ? 'Generating...' : '📊 Generate Network Summary'}</span>
+          </button>
+
           {/* Quick Help Guide Button */}
           <button
             onClick={() => setShowQuickGuide(true)}
@@ -604,10 +655,10 @@ export default function App() {
               display: 'flex',
               alignItems: 'center',
               gap: '0.4rem',
-              backgroundColor: 'rgba(56, 189, 248, 0.15)',
+              backgroundColor: 'rgba(56, 189, 248, 0.12)',
               color: 'var(--primary)',
-              border: '1px solid rgba(56, 189, 248, 0.4)',
-              padding: '0.45rem 0.9rem',
+              border: '1px solid rgba(56, 189, 248, 0.35)',
+              padding: '0.45rem 0.85rem',
               borderRadius: 8,
               fontSize: '0.85rem',
               fontWeight: 700,
@@ -615,7 +666,7 @@ export default function App() {
             }}
           >
             <HelpCircle size={16} />
-            Quick Security Guide
+            Quick Guide
           </button>
 
           {/* Navigation tabs */}
@@ -636,6 +687,21 @@ export default function App() {
               Security Feed
             </button>
             <button
+              onClick={handleGenerateSummary}
+              style={{
+                background: activeTab === 'summary' ? 'var(--primary)' : 'transparent',
+                color: activeTab === 'summary' ? '#0f172a' : 'var(--text-main)',
+                border: 'none',
+                padding: '0.4rem 0.85rem',
+                borderRadius: 6,
+                fontWeight: 700,
+                fontSize: '0.85rem',
+                cursor: 'pointer',
+              }}
+            >
+              📑 Traffic Summary
+            </button>
+            <button
               onClick={() => setActiveTab('visualizer')}
               style={{
                 background: activeTab === 'visualizer' ? 'var(--primary)' : 'transparent',
@@ -648,7 +714,7 @@ export default function App() {
                 cursor: 'pointer',
               }}
             >
-              📊 Parameter Visualizer
+              📊 Parameter Dials
             </button>
             <button
               onClick={() => setActiveTab('guide')}
@@ -758,23 +824,23 @@ export default function App() {
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <button
-              onClick={() => setActiveTab('visualizer')}
+              onClick={handleGenerateSummary}
               style={{
-                backgroundColor: 'var(--bg-card)',
-                color: 'var(--primary)',
-                border: '1px solid var(--border)',
+                backgroundColor: 'var(--primary)',
+                color: '#0f172a',
+                border: 'none',
                 padding: '0.6rem 1.1rem',
                 borderRadius: 8,
                 fontSize: '0.85rem',
-                fontWeight: 700,
+                fontWeight: 800,
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '0.5rem',
               }}
             >
-              <span>📊 View Visual Parameter Dials</span>
-              <ArrowRight size={15} />
+              <FileText size={15} />
+              <span>Generate Traffic Summary</span>
             </button>
           </div>
         </div>
@@ -1152,6 +1218,306 @@ export default function App() {
                 </tbody>
               </table>
             </div>
+          </div>
+        )}
+
+        {/* ── Tab: Jargon-Free Traffic Summary & Safety Timeline Graphs ── */}
+        {activeTab === 'summary' && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+            {/* Summary Top Action Banner */}
+            <div style={{ background: 'var(--bg-secondary)', padding: '1.75rem', borderRadius: 14, border: '1px solid var(--border)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '1rem' }}>
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                    <FileText size={24} color="var(--primary)" />
+                    <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: '#fff' }}>
+                      {summaryData?.title || 'Executive Network Traffic Summary'}
+                    </h2>
+                  </div>
+                  <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', marginTop: '0.25rem' }}>
+                    Automated Plain-English Security Report & Timeline Analysis
+                  </p>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <button
+                    onClick={() => window.print()}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      backgroundColor: 'var(--bg-card)',
+                      color: 'var(--text-main)',
+                      border: '1px solid var(--border)',
+                      padding: '0.5rem 1rem',
+                      borderRadius: 8,
+                      fontSize: '0.85rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Printer size={16} />
+                    <span>Print / Save Report</span>
+                  </button>
+
+                  <button
+                    onClick={handleGenerateSummary}
+                    disabled={loadingSummary}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '0.45rem',
+                      backgroundColor: 'var(--primary)',
+                      color: '#0f172a',
+                      border: 'none',
+                      padding: '0.5rem 1rem',
+                      borderRadius: 8,
+                      fontSize: '0.85rem',
+                      fontWeight: 800,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <RefreshCw size={15} className={loadingSummary ? 'animate-spin' : ''} />
+                    <span>Refresh Report</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {loadingSummary ? (
+              <div style={{ padding: '4rem', textAlign: 'center', background: 'var(--bg-secondary)', borderRadius: 14, border: '1px solid var(--border)' }}>
+                <RefreshCw size={32} color="var(--primary)" className="animate-spin" style={{ margin: '0 auto 1rem auto' }} />
+                <h3 style={{ color: '#fff', fontSize: '1.1rem' }}>Compiling Network Intelligence Report...</h3>
+                <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>Analyzing timestamps, flow intervals, and intrusion graphs in simple English.</p>
+              </div>
+            ) : summaryData ? (
+              <>
+                {/* 1. Big Executive Narrative Card */}
+                <div
+                  style={{
+                    background: summaryData.status === 'ALL_SAFE' ? 'rgba(34, 197, 94, 0.1)' : 'rgba(239, 68, 68, 0.1)',
+                    border: `2px solid ${summaryData.status === 'ALL_SAFE' ? 'rgba(34, 197, 94, 0.4)' : 'rgba(239, 68, 68, 0.4)'}`,
+                    borderRadius: 14,
+                    padding: '1.5rem',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.5rem' }}>
+                    <Sparkles size={20} color={summaryData.status === 'ALL_SAFE' ? '#22c55e' : '#ef4444'} />
+                    <span style={{ fontSize: '0.85rem', fontWeight: 800, color: summaryData.status === 'ALL_SAFE' ? '#4ade80' : '#f87171', textTransform: 'uppercase' }}>
+                      Executive Summary (Jargon-Free)
+                    </span>
+                  </div>
+                  <p style={{ fontSize: '1.05rem', color: '#fff', lineHeight: 1.6, fontWeight: 500 }}>
+                    {summaryData.executive_summary}
+                  </p>
+                </div>
+
+                {/* 2. Visual Safety vs. Attack Timestamps Cards */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.25rem' }}>
+                  {/* Safe Periods Card */}
+                  <div style={{ background: 'var(--bg-secondary)', padding: '1.5rem', borderRadius: 12, border: '2px solid rgba(34, 197, 94, 0.4)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1rem' }}>
+                      <CheckCircle size={22} color="#22c55e" />
+                      <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: '#4ade80' }}>
+                        When Was the Network Safe?
+                      </h3>
+                    </div>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                      {summaryData.safe_periods?.map((period, i) => (
+                        <div key={i} style={{ background: 'var(--bg-card)', padding: '1rem', borderRadius: 8, borderLeft: '4px solid #22c55e' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                            <span style={{ fontWeight: 800, color: '#fff', fontSize: '0.9rem' }}>
+                              🕒 {period.start} → {period.end}
+                            </span>
+                            <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#4ade80', background: 'rgba(34, 197, 94, 0.15)', padding: '0.15rem 0.5rem', borderRadius: 4 }}>
+                              SAFE
+                            </span>
+                          </div>
+                          <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '0.35rem', lineHeight: 1.45 }}>
+                            {period.description}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Under Attack Periods Card */}
+                  <div style={{ background: 'var(--bg-secondary)', padding: '1.5rem', borderRadius: 12, border: `2px solid ${summaryData.attack_periods?.length > 0 ? 'rgba(239, 68, 68, 0.5)' : 'rgba(51, 65, 85, 0.5)'}` }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '1rem' }}>
+                      <AlertCircle size={22} color={summaryData.attack_periods?.length > 0 ? '#ef4444' : '#94a3b8'} />
+                      <h3 style={{ fontSize: '1.1rem', fontWeight: 800, color: summaryData.attack_periods?.length > 0 ? '#f87171' : 'var(--text-muted)' }}>
+                        When Was the Network Under Attack?
+                      </h3>
+                    </div>
+
+                    {summaryData.attack_periods?.length === 0 ? (
+                      <div style={{ background: 'var(--bg-card)', padding: '1.5rem', borderRadius: 8, textAlign: 'center', color: 'var(--text-muted)' }}>
+                        <ShieldCheck size={36} color="#22c55e" style={{ margin: '0 auto 0.5rem auto' }} />
+                        <h4 style={{ color: '#fff', fontSize: '0.95rem' }}>Zero Attack Windows</h4>
+                        <p style={{ fontSize: '0.8rem', marginTop: '0.2rem' }}>No intrusion attacks or unauthorized disruptions occurred.</p>
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+                        {summaryData.attack_periods?.map((period, i) => (
+                          <div key={i} style={{ background: 'var(--bg-card)', padding: '1rem', borderRadius: 8, borderLeft: '4px solid #ef4444' }}>
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                              <span style={{ fontWeight: 800, color: '#f87171', fontSize: '0.9rem' }}>
+                                🚨 {period.start} → {period.end}
+                              </span>
+                              <span style={{ fontSize: '0.75rem', fontWeight: 700, color: '#f87171', background: 'rgba(239, 68, 68, 0.2)', padding: '0.15rem 0.5rem', borderRadius: 4 }}>
+                                ACTIVE ATTACK
+                              </span>
+                            </div>
+                            <div style={{ fontSize: '0.85rem', fontWeight: 700, color: '#fff', marginTop: '0.4rem' }}>
+                              Type: {period.threat_type}
+                            </div>
+                            <div style={{ fontSize: '0.8rem', color: '#93c5fd', fontFamily: 'monospace', marginTop: '0.2rem' }}>
+                              Attacker: {period.attacker_ip} → Victim: {period.target}
+                            </div>
+                            <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: '0.35rem', lineHeight: 1.45 }}>
+                              {period.description}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* 3. Visual Timeline Graph: Network Safety Over Time */}
+                <div style={{ background: 'var(--bg-secondary)', padding: '1.75rem', borderRadius: 14, border: '1px solid var(--border)' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '0.75rem' }}>
+                    <div>
+                      <h3 style={{ fontSize: '1.15rem', fontWeight: 800, color: '#fff' }}>
+                        📊 Network Traffic Safety Timeline Graph
+                      </h3>
+                      <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                        Visualizing safe employee communications versus malicious intrusion spikes over time
+                      </p>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', fontSize: '0.78rem' }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#4ade80' }}>
+                        <span style={{ width: 12, height: 12, background: '#22c55e', borderRadius: 3 }} /> Safe & Normal Traffic
+                      </span>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', color: '#f87171' }}>
+                        <span style={{ width: 12, height: 12, background: '#ef4444', borderRadius: 3 }} /> Malicious Attack Traffic
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Interactive Visual Bar Timeline */}
+                  <div style={{ display: 'grid', gridTemplateColumns: `repeat(${summaryData.timeline_graph?.length || 6}, 1fr)`, gap: '1rem', alignItems: 'flex-end', minHeight: 180, background: 'var(--bg-card)', padding: '1.5rem', borderRadius: 10, border: '1px solid var(--border)' }}>
+                    {summaryData.timeline_graph?.map((point, idx) => {
+                      const isThreat = point.threat_flows > 0;
+                      const barHeight = isThreat ? Math.min(100, Math.max(35, point.threat_flows * 1.5)) : Math.min(100, Math.max(25, point.safe_flows * 0.6));
+
+                      return (
+                        <div key={idx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.5rem', height: '100%', justifyContent: 'flex-end' }}>
+                          <span style={{ fontSize: '0.75rem', fontWeight: 700, color: isThreat ? '#f87171' : '#4ade80' }}>
+                            {isThreat ? `${point.threat_flows} hits` : `${point.safe_flows} pkts`}
+                          </span>
+
+                          <div
+                            style={{
+                              width: '80%',
+                              maxWidth: 50,
+                              height: `${barHeight}%`,
+                              backgroundColor: isThreat ? '#ef4444' : '#22c55e',
+                              borderRadius: '6px 6px 2px 2px',
+                              boxShadow: isThreat ? '0 0 12px rgba(239, 68, 68, 0.4)' : 'none',
+                              transition: 'height 0.5s ease',
+                            }}
+                          />
+
+                          <div style={{ textAlign: 'center', marginTop: '0.25rem' }}>
+                            <span style={{ fontSize: '0.8rem', fontWeight: 800, color: '#fff', display: 'block' }}>
+                              {point.time}
+                            </span>
+                            <span style={{ fontSize: '0.68rem', color: isThreat ? '#f87171' : 'var(--text-muted)' }}>
+                              {point.status}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* 4. Ratio Meter & Plain-English Recommended Action Checklist */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.25rem' }}>
+                  {/* Safety Ratio Dial */}
+                  <div style={{ background: 'var(--bg-secondary)', padding: '1.5rem', borderRadius: 12, border: '1px solid var(--border)' }}>
+                    <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#fff', marginBottom: '0.5rem' }}>
+                      Overall Network Safety Ratio
+                    </h3>
+                    <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '1.25rem' }}>
+                      Percentage breakdown of all traffic observed across the entire session:
+                    </p>
+
+                    <div style={{ height: 20, borderRadius: 10, backgroundColor: '#334155', display: 'flex', overflow: 'hidden', marginBottom: '0.75rem' }}>
+                      <div
+                        style={{
+                          width: `${summaryData.stats?.safe_percentage || 100}%`,
+                          backgroundColor: '#22c55e',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '0.72rem',
+                          fontWeight: 800,
+                          color: '#0f172a',
+                        }}
+                      >
+                        {summaryData.stats?.safe_percentage}% SAFE
+                      </div>
+                      <div
+                        style={{
+                          width: `${summaryData.stats?.threat_percentage || 0}%`,
+                          backgroundColor: '#ef4444',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontSize: '0.72rem',
+                          fontWeight: 800,
+                          color: '#fff',
+                        }}
+                      >
+                        {summaryData.stats?.threat_percentage > 5 ? `${summaryData.stats?.threat_percentage}%` : ''}
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+                      <span>🟢 Safe Operating Time: <strong style={{ color: '#4ade80' }}>{summaryData.stats?.safe_percentage}%</strong></span>
+                      <span>🔴 Under Attack Time: <strong style={{ color: '#f87171' }}>{summaryData.stats?.threat_percentage}%</strong></span>
+                    </div>
+                  </div>
+
+                  {/* Plain English Action Items */}
+                  <div style={{ background: 'var(--bg-secondary)', padding: '1.5rem', borderRadius: 12, border: '1px solid var(--border)' }}>
+                    <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#fff', marginBottom: '0.5rem' }}>
+                      Recommended Action Checklist (Non-Tech)
+                    </h3>
+                    <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
+                      Simple actionable steps you should take based on this summary report:
+                    </p>
+
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                      {summaryData.recommendations?.map((rec, i) => (
+                        <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', background: 'var(--bg-card)', padding: '0.75rem', borderRadius: 8 }}>
+                          <CheckCircle2 size={18} color="var(--primary)" style={{ flexShrink: 0, marginTop: 2 }} />
+                          <span style={{ fontSize: '0.83rem', color: '#fff', lineHeight: 1.4 }}>{rec}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </>
+            ) : (
+              <div style={{ padding: '3rem', textAlign: 'center', background: 'var(--bg-secondary)', borderRadius: 14 }}>
+                <p style={{ color: 'var(--text-muted)' }}>Click <strong>"Generate Network Summary"</strong> to produce your security intelligence report.</p>
+              </div>
+            )}
           </div>
         )}
 
@@ -1741,16 +2107,16 @@ export default function App() {
               </div>
 
               <div style={{ background: 'var(--bg-card)', padding: '1rem', borderRadius: 8, borderLeft: '4px solid #f97316' }}>
-                <h4 style={{ color: '#fb923c', fontWeight: 700, marginBottom: '0.25rem' }}>2. How do I test the dashboard right now?</h4>
+                <h4 style={{ color: '#fb923c', fontWeight: 700, marginBottom: '0.25rem' }}>2. How do I generate an executive summary?</h4>
                 <p>
-                  Click the <strong>"⚡ Simulate Attack Traffic"</strong> button on the feed. You will immediately see the banner turn red and attack rows appear in the table with full visual explanations!
+                  Click the <strong>"📊 Generate Network Summary"</strong> button at the top. The system will build a full report showing when the network was safe, when it was under attack, and provide visual timeline charts.
                 </p>
               </div>
 
               <div style={{ background: 'var(--bg-card)', padding: '1rem', borderRadius: 8, borderLeft: '4px solid var(--primary)' }}>
                 <h4 style={{ color: 'var(--primary)', fontWeight: 700, marginBottom: '0.25rem' }}>3. How do I see the data visualization of each factor?</h4>
                 <p>
-                  Click the <strong>"📊 Parameter Visualizer"</strong> tab in the navigation bar to see speedometer-style comparison dials and graphs comparing normal human traffic to hacker toolkits.
+                  Click the <strong>"📊 Parameter Dials"</strong> tab in the navigation bar to see speedometer-style comparison dials and graphs comparing normal human traffic to hacker toolkits.
                 </p>
               </div>
             </div>
