@@ -20,9 +20,8 @@ ENV/
 # --- Data & Models (large files) ---
 data/processed/*.parquet
 data/raw/
-models/*.pkl
-models/*.pt
-models/*.joblib
+models/isolation_forest.pkl
+*.joblib
 !models/.gitkeep
 *.exe
 
