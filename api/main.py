@@ -279,6 +279,50 @@ def get_alerts(
     return [a.to_dict() for a in alerts]
 
 
+@app.post("/api/alerts/clear")
+def clear_alerts(db: Session = Depends(get_db)):
+    """Clear all stored alerts for fresh demo sessions."""
+    db.query(Alert).delete()
+    db.commit()
+    return {"status": "cleared", "message": "Alert history cleared successfully"}
+
+
+@app.post("/api/demo/attacks")
+async def demo_attacks(db: Session = Depends(get_db)):
+    """One-click demo: Score sample attack traffic without needing manual file uploads."""
+    sample_path = ROOT / "data" / "sample_attack_traffic.csv"
+    if not sample_path.exists():
+        raise HTTPException(status_code=404, detail="Sample attack file not found.")
+    df = pd.read_csv(sample_path)
+    alerts = score_dataframe(df, db)
+    for a in alerts:
+        await broadcast_alert(a)
+    return {
+        "flows_processed": len(df),
+        "alerts_generated": len(alerts),
+        "alerts": alerts,
+        "type": "attack",
+    }
+
+
+@app.post("/api/demo/benign")
+async def demo_benign(db: Session = Depends(get_db)):
+    """One-click demo: Score sample benign/normal traffic."""
+    sample_path = ROOT / "data" / "sample_benign_traffic.csv"
+    if not sample_path.exists():
+        raise HTTPException(status_code=404, detail="Sample benign file not found.")
+    df = pd.read_csv(sample_path)
+    alerts = score_dataframe(df, db)
+    for a in alerts:
+        await broadcast_alert(a)
+    return {
+        "flows_processed": len(df),
+        "alerts_generated": len(alerts),
+        "alerts": alerts,
+        "type": "benign",
+    }
+
+
 @app.get("/api/alerts/{alert_id}/shap")
 def get_alert_shap(
     alert_id: int,
