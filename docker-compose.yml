@@ -1,4 +1,7 @@
-version: '3.8'
+# -------------------------------------------------------
+# SmartIDS — Docker Compose
+# Start: docker compose up --build
+# -------------------------------------------------------
 
 services:
   api:
@@ -16,10 +19,10 @@ services:
       - ./reports:/app/reports
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/status"]
-      interval: 10s
+      interval: 15s
       timeout: 5s
-      retries: 3
-      start_period: 10s
+      retries: 5
+      start_period: 30s
     restart: unless-stopped
 
   frontend:
@@ -31,4 +34,10 @@ services:
     depends_on:
       api:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost/"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 5s
     restart: unless-stopped

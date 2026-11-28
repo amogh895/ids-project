@@ -1,0 +1,61 @@
+# ============================================================
+# SmartIDS — .dockerignore
+# Keep Docker build context small and fast
+# ============================================================
+
+# --- Git / IDE ---
+.git
+.gitignore
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+ENV/
+.pytest_cache/
+htmlcov/
+.coverage
+.coverage.*
+
+# --- Frontend (not needed in API image) ---
+frontend/node_modules/
+frontend/dist/
+frontend/build/
+frontend/.env.local
+
+# --- Data / Models not needed at build time ---
+data/raw/
+mlruns/
+*.db
+reports/
+
+# --- Legacy code ---
+legacy/
+backend/
+
+# --- Docker files themselves ---
+Dockerfile*
+docker-compose*
+
+# --- OS junk ---
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# --- Screenshots / docs ---
+screenshots/
+*.md
+!README.md
+
+# --- Misc ---
+.env
+.env.example
+experiments/
